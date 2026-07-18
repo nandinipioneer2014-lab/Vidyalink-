@@ -11,7 +11,8 @@ export default function Index() {
   useEffect(() => {
     if (loading) return;
     if (user) {
-      if (user.role === 'tutor') router.replace('/(tutor)');
+      if (user.role === 'admin') router.replace('/(admin)');
+      else if (user.role === 'tutor') router.replace('/(tutor)');
       else router.replace('/(tabs)');
     }
     else router.replace('/(auth)/onboarding');

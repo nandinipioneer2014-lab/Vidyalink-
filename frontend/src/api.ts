@@ -57,4 +57,17 @@ export const api = {
   tutorBookings: () => request<any[]>('/tutor/bookings', {}, true),
   tutorEarnings: () => request<any>('/tutor/earnings', {}, true),
   updateBookingStatus: (id: string, status: string) => request(`/bookings/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, true),
+  // Admin
+  adminStats: () => request<any>('/admin/stats', {}, true),
+  adminUsers: () => request<any[]>('/admin/users', {}, true),
+  adminTutors: (pending?: boolean) => request<any[]>(`/admin/tutors${pending === undefined ? '' : `?pending=${pending}`}`, {}, true),
+  adminPatchTutor: (id: string, body: any) => request<any>(`/admin/tutors/${id}`, { method: 'PATCH', body: JSON.stringify(body) }, true),
+  adminDeleteTutor: (id: string) => request(`/admin/tutors/${id}`, { method: 'DELETE' }, true),
+  adminBookings: (status?: string) => request<any[]>(`/admin/bookings${status ? `?status_filter=${status}` : ''}`, {}, true),
+  adminGetSettings: () => request<any>('/admin/settings', {}, true),
+  adminUpdateSettings: (body: any) => request<any>('/admin/settings', { method: 'PATCH', body: JSON.stringify(body) }, true),
+  adminAddCategory: (body: any) => request<any>('/admin/categories', { method: 'POST', body: JSON.stringify(body) }, true),
+  adminDeleteCategory: (id: string) => request(`/admin/categories/${id}`, { method: 'DELETE' }, true),
+  adminAddCity: (name: string) => request<string[]>('/admin/cities', { method: 'POST', body: JSON.stringify({ name }) }, true),
+  adminDeleteCity: (name: string) => request<string[]>(`/admin/cities/${encodeURIComponent(name)}`, { method: 'DELETE' }, true),
 };

@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from pydantic import BaseModel, EmailStr, Field
 from typing import List, Optional
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import bcrypt
 from jose import jwt, JWTError
 
@@ -190,13 +190,212 @@ async def me(current=Depends(get_current_user)):
 # ---------- Categories ----------
 @api.get("/categories")
 async def categories():
-    return CATEGORIES_SEED
+    docs = await db.categories.find({}, {"_id": 0}).sort("name", 1).to_list(200)
+    return docs or CATEGORIES_SEED
 
 
 # ---------- Cities ----------
 @api.get("/cities")
 async def cities():
+    doc = await db.config.find_one({"key": "cities"}, {"_id": 0})
+    if doc:
+        return doc.get("value", [])
     return ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune", "Kolkata", "Ahmedabad", "Jaipur", "Kochi"]
+
+
+# ---------- Admin ----------
+async def require_admin(current=Depends(get_current_user)) -> dict:
+    if current.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return current
+
+
+class TutorAdminPatch(BaseModel):
+    verified: Optional[bool] = None
+    featured: Optional[bool] = None
+
+
+class SettingsPatch(BaseModel):
+    commission_percent: Optional[float] = None
+    minimum_fee: Optional[int] = None
+
+
+class CategoryCreate(BaseModel):
+    name: str
+    icon: str = "school-outline"
+    color: str = "#005B9F"
+
+
+class CityCreate(BaseModel):
+    name: str
+
+
+DEFAULT_SETTINGS = {"commission_percent": 15.0, "minimum_fee": 200}
+
+
+async def get_settings() -> dict:
+    doc = await db.config.find_one({"key": "settings"}, {"_id": 0})
+    if doc:
+        return {**DEFAULT_SETTINGS, **doc.get("value", {})}
+    return DEFAULT_SETTINGS
+
+
+@api.get("/admin/stats")
+async def admin_stats(_admin=Depends(require_admin)):
+    users_count = await db.users.count_documents({"role": {"$ne": "admin"}})
+    tutors_count = await db.tutors.count_documents({})
+    pending_count = await db.tutors.count_documents({"verified": False})
+    bookings_count = await db.bookings.count_documents({})
+    completed = await db.bookings.find({"status": "completed"}, {"_id": 0, "fee": 1}).to_list(5000)
+    revenue = sum(b.get("fee", 0) for b in completed)
+    settings = await get_settings()
+    platform_earnings = int(revenue * (settings["commission_percent"] / 100.0))
+
+    # Top categories (by tutor count)
+    pipeline = [
+        {"$unwind": "$categories"},
+        {"$group": {"_id": "$categories", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+        {"$limit": 5},
+    ]
+    top_cats = await db.tutors.aggregate(pipeline).to_list(5)
+
+    # Bookings last 7 days series
+    now = datetime.now(timezone.utc)
+    from_iso = (now - timedelta(days=7)).isoformat()
+    recent = await db.bookings.find(
+        {"created_at": {"$gte": from_iso}}, {"_id": 0, "created_at": 1}
+    ).to_list(2000)
+    series: dict = {}
+    for i in range(7):
+        d = (now - timedelta(days=6 - i)).date().isoformat()
+        series[d] = 0
+    for b in recent:
+        try:
+            d = b["created_at"][:10]
+            if d in series:
+                series[d] += 1
+        except Exception:
+            pass
+
+    return {
+        "users_count": users_count,
+        "tutors_count": tutors_count,
+        "pending_verifications": pending_count,
+        "bookings_count": bookings_count,
+        "revenue_total": revenue,
+        "platform_earnings": platform_earnings,
+        "commission_percent": settings["commission_percent"],
+        "top_categories": [{"category": t["_id"], "count": t["count"]} for t in top_cats],
+        "bookings_last_7_days": [{"date": k, "count": v} for k, v in series.items()],
+    }
+
+
+@api.get("/admin/users")
+async def admin_users(_admin=Depends(require_admin)):
+    docs = await db.users.find(
+        {"role": {"$ne": "admin"}}, {"_id": 0, "hashed_password": 0}
+    ).sort("created_at", -1).to_list(500)
+    return docs
+
+
+@api.get("/admin/tutors")
+async def admin_tutors(pending: Optional[bool] = None, _admin=Depends(require_admin)):
+    q: dict = {}
+    if pending is True:
+        q["verified"] = False
+    elif pending is False:
+        q["verified"] = True
+    docs = await db.tutors.find(q, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return docs
+
+
+@api.patch("/admin/tutors/{tutor_id}")
+async def admin_patch_tutor(tutor_id: str, body: TutorAdminPatch, _admin=Depends(require_admin)):
+    updates = {k: v for k, v in body.model_dump().items() if v is not None}
+    if not updates:
+        raise HTTPException(status_code=400, detail="No fields")
+    res = await db.tutors.update_one({"id": tutor_id}, {"$set": updates})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Tutor not found")
+    tutor = await db.tutors.find_one({"id": tutor_id}, {"_id": 0})
+    return tutor
+
+
+@api.delete("/admin/tutors/{tutor_id}")
+async def admin_delete_tutor(tutor_id: str, _admin=Depends(require_admin)):
+    res = await db.tutors.delete_one({"id": tutor_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Tutor not found")
+    # If owned by a user, demote them
+    await db.users.update_many({"tutor_id": tutor_id}, {"$set": {"role": "student"}, "$unset": {"tutor_id": ""}})
+    return {"ok": True}
+
+
+@api.get("/admin/bookings")
+async def admin_bookings(status_filter: Optional[str] = None, _admin=Depends(require_admin)):
+    q: dict = {}
+    if status_filter:
+        q["status"] = status_filter
+    docs = await db.bookings.find(q, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return docs
+
+
+@api.get("/admin/settings")
+async def admin_get_settings(_admin=Depends(require_admin)):
+    return await get_settings()
+
+
+@api.patch("/admin/settings")
+async def admin_update_settings(body: SettingsPatch, _admin=Depends(require_admin)):
+    updates = {k: v for k, v in body.model_dump().items() if v is not None}
+    if not updates:
+        raise HTTPException(status_code=400, detail="No fields")
+    current = await get_settings()
+    current.update(updates)
+    await db.config.update_one({"key": "settings"}, {"$set": {"value": current}}, upsert=True)
+    return current
+
+
+@api.post("/admin/categories")
+async def admin_add_category(body: CategoryCreate, _admin=Depends(require_admin)):
+    cat_id = _slugify_name(body.name)
+    existing = await db.categories.find_one({"id": cat_id})
+    if existing:
+        raise HTTPException(status_code=400, detail="Category with this id already exists")
+    doc = {"id": cat_id, "name": body.name, "icon": body.icon, "color": body.color}
+    await db.categories.insert_one(doc)
+    return {k: v for k, v in doc.items() if k != "_id"}
+
+
+@api.delete("/admin/categories/{cat_id}")
+async def admin_delete_category(cat_id: str, _admin=Depends(require_admin)):
+    res = await db.categories.delete_one({"id": cat_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Category not found")
+    return {"ok": True}
+
+
+@api.post("/admin/cities")
+async def admin_add_city(body: CityCreate, _admin=Depends(require_admin)):
+    doc = await db.config.find_one({"key": "cities"}, {"_id": 0})
+    cities = doc.get("value", []) if doc else []
+    if body.name in cities:
+        raise HTTPException(status_code=400, detail="City already exists")
+    cities.append(body.name)
+    await db.config.update_one({"key": "cities"}, {"$set": {"value": cities}}, upsert=True)
+    return cities
+
+
+@api.delete("/admin/cities/{name}")
+async def admin_delete_city(name: str, _admin=Depends(require_admin)):
+    doc = await db.config.find_one({"key": "cities"}, {"_id": 0})
+    cities = doc.get("value", []) if doc else []
+    if name not in cities:
+        raise HTTPException(status_code=404, detail="City not found")
+    cities = [c for c in cities if c != name]
+    await db.config.update_one({"key": "cities"}, {"$set": {"value": cities}}, upsert=True)
+    return cities
 
 
 # ---------- Tutors ----------
@@ -633,6 +832,14 @@ async def seed_db():
     if await db.tutors.count_documents({}) == 0:
         await db.tutors.insert_many(TUTORS_SEED)
         logger.info(f"Seeded {len(TUTORS_SEED)} tutors")
+    # Seed categories (so admin can delete/edit them)
+    if await db.categories.count_documents({}) == 0:
+        await db.categories.insert_many([{**c} for c in CATEGORIES_SEED])
+        logger.info(f"Seeded {len(CATEGORIES_SEED)} categories")
+    # Seed cities into config
+    if await db.config.count_documents({"key": "cities"}) == 0:
+        await db.config.insert_one({"key": "cities", "value": ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune", "Kolkata", "Ahmedabad", "Jaipur", "Kochi"]})
+        logger.info("Seeded cities")
     # Seed admin
     admin = await db.users.find_one({"email": ADMIN_EMAIL})
     if not admin:

@@ -1,0 +1,39 @@
+{
+  "summary": "Iteration 3 ADMIN PANEL validation. BACKEND: 20/20 new pytest cases in /app/backend/tests/test_admin.py PASS (auth guards: 5 endpoints x 2 = 10 tests for missing token=401 and student token=403; /admin/stats returns all 9 required keys and 7-day series len==7; /admin/users excludes admin + hashed_password + _id; /admin/tutors pending=true|false correctly partitions verified flag; PATCH /admin/tutors/{id} sets verified+featured and 404 for unknown; DELETE /admin/tutors/{id} deletes AND demotes owner user back to role=student verified via /auth/me; /admin/bookings?status_filter=confirmed|cancelled filters correctly; GET/PATCH /admin/settings persists commission_percent=17.5 + minimum_fee=250 across calls; POST /admin/categories creates + returns 400 on duplicate slug + reflects in /api/categories + DELETE returns 404 second time; same for POST/DELETE /admin/cities via db.config['cities']). Iteration 1+2 regression: 33/33 still passing. Grand total 53/53. FRONTEND: Full admin flow validated at 390x844 via Playwright — admin sign-in with admin@vidyalink.app / Admin@12345 routes to /(admin) tab group. Overview: KPI grid (users=35, tutors=18, bookings=14, pending=6) all four testIDs visible; revenue-card visible showing '17.5%' commission and GMV ₹0/14 bookings; 7-day chart renders 7 columns; kpi-pending Pressable navigates to /(admin)/verification. Verify tab: verify-tab-pending + verify-tab-verified segmented control renders; switching to Verified shows 12 cards. Bookings tab: all 4 filter chips (filter-all/confirmed/completed/cancelled) visible and clickable. Settings tab: setting-commission + setting-minfee inputs editable; save-settings triggers settings-saved toast (visible); add-category with 'PWCatXXXXX' creates a slug-based del-cat-pwcatXXXXX chip; delete works; add-city with 'PWCityXXXXX' creates del-city-PWCityXXXXX chip; delete works. atab-overview -> admin-signout returns user to /onboarding. Deprecated packages/SafeAreaView: no new violations in iteration 3 admin files.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_admin.py",
+    "/app/test_reports/pytest/admin.xml",
+    "/app/test_reports/pytest/all_iter3.xml"
+  ],
+  "action_items": [
+    "(Nice-to-have) /api/admin/stats bookings_last_7_days: bookings' created_at is ISO with 'T' separator so the b['created_at'][:10] slice works, but bookings created just before UTC midnight may sit outside the from_iso 7d window in edge cases. Consider using $expr with $dateFromString if precision matters (currently fine for demo).",
+    "(Nice-to-have) POST /admin/categories accepts icon+color with defaults but does not validate hex color format — low priority.",
+    "(Nice-to-have) DELETE /admin/tutors/{id} demotes owner but does not cascade-cancel that tutor's existing bookings (they still show tutor_user_id pointing to now-demoted user); consider marking bookings.status='cancelled' on tutor deletion for admin UX consistency.",
+    "Prior iteration 1/2 unresolved: FastAPI 422 error message rendered as '[object Object]' in /app/frontend/src/api.ts:15-22; TutorProfileEditor save-success toast 2000ms TTL too short for automation."
+  ],
+  "critical_code_review_comments": [
+    "server.py /admin/stats platform_earnings = int(revenue * commission%/100). Since revenue is always 0 (demo bookings have fee=0), platform_earnings is always 0 — acceptable as noted MOCKED payment.",
+    "server.py POST /admin/categories uses _slugify_name(body.name) as the id; the endpoint returns 400 with message 'Category with this id already exists' but frontend only shows generic error text — main agent could surface this to admin UI.",
+    "server.py POST /admin/cities does not accept custom icon/color and stores plain strings; if UI ever needs iconized cities, refactor db.config schema.",
+    "server.py file is now 862 lines — approaching split threshold. Consider extracting routers (auth/tutor/admin/bookings) into separate modules to keep future iterations maintainable."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_admin.py (new — 20 pytest cases)"
+  ],
+  "success_rate": {"backend": "100% (20/20 new admin + 33/33 regression = 53/53)", "frontend": "100% for admin flow (all KPIs, tabs, save toast, category/city CMS add+delete, and signout verified)"},
+  "seed_data_creation": "Created disposable admin-check student user + one throwaway tutor (via /tutor/apply) that was then approved, feature-toggled, and deleted (verifying owner demotion). All test data prefixed TEST_ or test_. Settings persisted commission_percent=17.5 + minimum_fee=250 as final state (main agent may want to reset to defaults 15.0/200 before demo). Created and cleaned up one category (PWCatXXXXX) and one city (PWCityXXXXX) via UI.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Admin login credentials: admin@vidyalink.app / Admin@12345 (from /app/memory/test_credentials.md). Sign-in flow: onboarding -> 'I already have an account' -> input[0]=email input[1]=password -> click text 'Sign In' (capital I). Admin lands on /(admin) tab group with 4 tabs: atab-overview, atab-verify, atab-bookings, atab-settings. Categories now MongoDB-backed; test file uses uuid-suffixed names to avoid collisions with prior runs. Backend /admin/bookings query param is 'status_filter' NOT 'status'. Admin user is EXCLUDED from /admin/users list. On tutor deletion, owner user.role is reset to 'student' and tutor_id is unset.",
+  "rca_of_issue": "N/A — no blocking issues in iteration 3."
+}
