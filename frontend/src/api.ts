@@ -1,0 +1,47 @@
+import { getToken } from './auth/token';
+
+const BASE = process.env.EXPO_PUBLIC_BACKEND_URL;
+
+async function request<T = any>(path: string, opts: RequestInit = {}, auth = false): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(opts.headers as Record<string, string> || {}),
+  };
+  if (auth) {
+    const token = await getToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+  }
+  const res = await fetch(`${BASE}/api${path}`, { ...opts, headers });
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try {
+      const j = await res.json();
+      msg = j.detail || j.message || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+  if (res.status === 204) return undefined as unknown as T;
+  return res.json();
+}
+
+export const api = {
+  register: (body: any) => request('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+  login: (body: any) => request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  me: () => request('/auth/me', {}, true),
+  categories: () => request('/categories'),
+  cities: () => request<string[]>('/cities'),
+  tutors: (params: Record<string, any> = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.append(k, String(v));
+    });
+    return request<any[]>(`/tutors${qs.toString() ? '?' + qs.toString() : ''}`);
+  },
+  tutor: (id: string) => request<any>(`/tutors/${id}`),
+  createBooking: (body: any) => request('/bookings', { method: 'POST', body: JSON.stringify(body) }, true),
+  bookings: () => request<any[]>('/bookings', {}, true),
+  cancelBooking: (id: string) => request(`/bookings/${id}`, { method: 'DELETE' }, true),
+  toggleWishlist: (tutor_id: string) => request('/wishlist/toggle', { method: 'POST', body: JSON.stringify({ tutor_id }) }, true),
+  wishlist: () => request<any[]>('/wishlist', {}, true),
+  addReview: (body: any) => request('/reviews', { method: 'POST', body: JSON.stringify(body) }, true),
+};

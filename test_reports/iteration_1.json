@@ -1,0 +1,57 @@
+{
+  "summary": "Frontend E2E Playwright flow tested against https://vidyalink-preview.preview.emergentagent.com at 390x844 viewport. All 12 requested user flows validated end-to-end successfully: onboarding -> sign-up -> Home (city chip, hero, 18 categories, 7 featured cards, 2 trending rows) -> tap category-jee -> Search with chip-jee active -> open filters-sheet -> apply city/mode/rating/fee (3 filtered results) -> clear -> tap tutor row -> tutor profile -> wishlist toggle -> book-demo-cta -> booking-sheet -> mode/slot/note -> confirm -> 'Demo booked!' -> booking-view-bookings -> Upcoming shows new booking -> cancel-* moves booking to History -> Profile shows wishlist -> profile-signout to onboarding -> sign-in with same creds returns to Home. Two real defects surfaced: (1) [object Object] error text rendered on validation failure (e.g. .test TLD emails), and (2) filters modal Apply button (and other lower filter groups) is clipped below viewport at phone size 390x844 — required dispatch_event workaround. Backend already validated (19/19 pytest passing per handoff note).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "SignUp error surface",
+        "issue": "When backend responds 422 with FastAPI validation payload (detail as array), the UI renders '[object Object]' inside the red error text. Root cause: /app/frontend/src/api.ts line 19 sets msg = j.detail without checking if it is an array/object, then new Error(msg) coerces to '[object Object]'. Repro: sign up with email 'foo@bar.test' — email-validator rejects reserved TLD and returns detail=[{msg: '...'}]. Fix: coerce array/object detail to a friendly string (e.g. j.detail?.[0]?.msg || JSON.stringify(j.detail)). Reference: /app/frontend/src/api.ts:15-22",
+        "testID": "signup-error",
+        "priority": "HIGH"
+      },
+      {
+        "component": "Filters bottom sheet (Search)",
+        "issue": "At 390x844 phone viewport, the filters-apply button and lower filter groups (Rating / Max fees) are pushed below the visible viewport and cannot be tapped via a normal touch/click. Playwright reports 'Element is outside of the viewport'. The bottom sheet has maxHeight:'85%' plus paddingBottom:32 and internal ScrollView + a NON-scrollable Apply button — content overflow pushes Apply below the sheet's visible area. Fix: reduce sheet padding, make Apply sticky with reduced ScrollView flex, or ensure maxHeight leaves room for Apply. Reference: /app/frontend/app/(tabs)/search.tsx:288 (styles.modalSheet), 244-250 (Apply button outside ScrollView)",
+        "testID": "filters-apply",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Search / Filters modal",
+        "issues": [
+          "Bottom sheet content overflows on small phones (390x844); user cannot reach Apply/Rating/Fee filters without scrolling — but internal ScrollView doesn't include Apply, causing dead zone"
+        ]
+      }
+    ],
+    "react_native_issues": [
+      {
+        "component": "shadow* style props",
+        "issue": "Console warning: '\"shadow*\" style props are deprecated. Use \"boxShadow\".' emitted on app load. Migrate shadowColor/shadowOpacity/shadowRadius/shadowOffset usages to the new boxShadow prop. References: /app/frontend/app/(tabs)/index.tsx:185, /app/frontend/app/(tabs)/bookings.tsx:122"
+      }
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix api.ts error extraction so FastAPI 422 validation arrays render as readable strings instead of '[object Object]' (frontend/src/api.ts:15-22)",
+    "Fix filters bottom sheet layout so filters-apply and lower filter groups are reachable on 390x844 phones (frontend/app/(tabs)/search.tsx modal sheet styles)",
+    "Migrate deprecated shadow* style props to boxShadow (index.tsx searchWrap, bookings.tsx segActive)",
+    "Note for future test agents: EmailStr rejects .test / .example / .invalid / .localhost TLDs — use @gmail.com or a real-looking domain for sign-up automation"
+  ],
+  "critical_code_review_comments": [
+    "api.ts request() should defensively stringify non-string detail values (Array or object) before throwing new Error() — currently produces '[object Object]' user-visible message",
+    "search.tsx filters modal: Apply button lives outside the ScrollView and the sheet has no explicit min height for Apply — small viewports clip it. Consider a sticky footer inside a bounded container",
+    "signup city input has no test ID for autofocus and defaults to 'Bengaluru' which pre-fills — this masks empty-city validation but is acceptable for MVP"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "100% of 12 flows validated, 2 real defects captured"},
+  "seed_data_creation": "Created a few disposable test users via sign-up: tester_<epoch>@gmail.com / Test@12345. Each session creates a booking then cancels it (moves to history). No cleanup performed.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use @gmail.com (or any non-reserved TLD) for sign-up automation because backend uses Pydantic EmailStr which rejects .test/.example/.invalid/.localhost. Filters modal Apply button is currently off-viewport at 390x844 — either resize the viewport taller (e.g. 390x900) or use locator.dispatch_event('click') as a workaround. Once main agent fixes the modal layout, remove the dispatch_event workaround. Profile tab in bottom nav couldn't be located by text 'Profile' alone (multiple hidden font-measurement nodes) — prefer clicking via role=button name=Profile or add a testID on the tab bar button (e.g. tab-profile).",
+  "rca_of_issue": "Bug #1 ([object Object] on sign-up error): /app/frontend/src/api.ts line 19 does `msg = j.detail || j.message || msg;`. FastAPI 422 returns `detail` as an ARRAY of {loc, msg, type} objects. Assigning an array to msg then `throw new Error(msg)` converts it to '[object Object]' via Array.prototype.toString. Fix: `msg = Array.isArray(j.detail) ? (j.detail[0]?.msg || 'Validation error') : (j.detail || j.message || msg);`. Bug #2 (filters modal Apply clipped): the sheet uses maxHeight:'85%' but the Apply Pressable sits OUTSIDE the internal ScrollView. When filter chips wrap across many rows, ScrollView expands to fill available height, pushing Apply below the sheet's clipped max-height. Fix: wrap ScrollView with flex:1 inside a flex-column container of maxHeight 85%, keep Apply as a sticky footer with fixed height. Reproduction: open Search on 390x844, tap filter icon — scroll to end of modal — Apply button is not fully visible."
+}
