@@ -50,4 +50,11 @@ export const api = {
   toggleWishlist: (tutor_id: string) => request('/wishlist/toggle', { method: 'POST', body: JSON.stringify({ tutor_id }) }, true),
   wishlist: () => request<any[]>('/wishlist', {}, true),
   addReview: (body: any) => request('/reviews', { method: 'POST', body: JSON.stringify(body) }, true),
+  // Tutor self-service
+  tutorApply: (body: any) => request('/tutor/apply', { method: 'POST', body: JSON.stringify(body) }, true),
+  tutorMe: () => request<any>('/tutor/me', {}, true),
+  tutorUpdate: (body: any) => request('/tutor/me', { method: 'PATCH', body: JSON.stringify(body) }, true),
+  tutorBookings: () => request<any[]>('/tutor/bookings', {}, true),
+  tutorEarnings: () => request<any>('/tutor/earnings', {}, true),
+  updateBookingStatus: (id: string, status: string) => request(`/bookings/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, true),
 };

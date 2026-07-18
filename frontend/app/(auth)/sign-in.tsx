@@ -20,7 +20,7 @@ export default function SignIn() {
     setBusy(true);
     try {
       await signIn(email.trim(), password);
-      router.replace('/(tabs)');
+      router.replace('/');
     } catch (e: any) {
       setErr(e.message || 'Login failed');
     } finally {

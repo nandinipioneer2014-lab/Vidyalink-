@@ -97,7 +97,7 @@ def test_tutors_list(client):
     r = client.get(f"{API}/tutors", timeout=15)
     assert r.status_code == 200
     tutors = r.json()
-    assert len(tutors) == 12
+    assert len(tutors) >= 12
     assert all("_id" not in t for t in tutors)
 
 

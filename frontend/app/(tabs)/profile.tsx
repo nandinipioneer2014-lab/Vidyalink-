@@ -72,6 +72,7 @@ export default function Profile() {
         </View>
 
         <View style={styles.menu}>
+          <MenuItem icon="school-outline" label="Become a tutor" onPress={() => router.push('/tutor-apply')} testID="menu-become-tutor" highlight />
           <MenuItem icon="notifications-outline" label="Notifications" />
           <MenuItem icon="wallet-outline" label="Wallet & payments" />
           <MenuItem icon="chatbubbles-outline" label="Support & chat" />
@@ -88,13 +89,13 @@ export default function Profile() {
   );
 }
 
-function MenuItem({ icon, label }: { icon: any; label: string }) {
+function MenuItem({ icon, label, onPress, testID, highlight }: { icon: any; label: string; onPress?: () => void; testID?: string; highlight?: boolean }) {
   return (
-    <Pressable style={styles.menuItem} testID={`menu-${label.toLowerCase().replace(/[^a-z]/g, '-')}`}>
-      <View style={styles.menuIcon}>
-        <Ionicons name={icon} size={18} color={c.brand} />
+    <Pressable style={styles.menuItem} onPress={onPress} testID={testID || `menu-${label.toLowerCase().replace(/[^a-z]/g, '-')}`}>
+      <View style={[styles.menuIcon, highlight && { backgroundColor: c.brand }]}>
+        <Ionicons name={icon} size={18} color={highlight ? c.onBrandPrimary : c.brand} />
       </View>
-      <Text style={styles.menuLabel}>{label}</Text>
+      <Text style={[styles.menuLabel, highlight && { color: c.brand, fontFamily: font.bodyBold }]}>{label}</Text>
       <Ionicons name="chevron-forward" size={18} color={c.muted} />
     </Pressable>
   );

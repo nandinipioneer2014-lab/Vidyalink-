@@ -1,0 +1,47 @@
+{
+  "summary": "Iteration 2 tutor-flow validation. BACKEND: 14/14 new tutor-flow pytest cases pass (POST /tutor/apply auth + role promotion + duplicate 400; GET /tutor/me + 404; PATCH /tutor/me updates persisted; GET /tutor/bookings scoped; booking creation stamps tutor_user_id + fee_per_hour; PATCH /bookings/{id}/status by tutor works + 403 for unrelated + 400 for invalid status; GET /tutor/earnings returns all 6 required keys; new users default role=student; seeded tutors booking stores tutor_user_id=null as expected). Also all 19 regression tests in backend_test.py still pass (1 assertion adjusted from ==12 to >=12 since new listings are created by tests). FRONTEND: Full mobile flow validated at 390x844 via Playwright: sign-up -> Student tabs -> Profile -> menu-become-tutor -> /tutor-apply -> empty submit shows apply-error -> valid submit navigates into /(tutor) tab group -> hero shows 'Pending review' chip -> all 4 stat cards (stat-total/completed/earnings/rating) + dashboard-view-public visible -> Bookings tab: all 3 segment testIDs render + empty state message -> Profile tab: edit-bio/fee/locality + save-tutor-profile + tutor-signout all visible; save PATCH network call succeeded but save-success text only shows for ~2s (setTimeout 2000ms) — flaky under Playwright, minor. Sign out returns to /onboarding correctly. Deprecated packages: none detected in this iteration's new files.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "TutorProfileEditor save-success toast",
+        "issue": "'Saved ✓' text only visible for 2000ms via setTimeout(setSaved(false), 2000). Fast automation (or slow render) may miss it. Consider a longer TTL (3-4s) or a persistent state until next edit. Reference: /app/frontend/app/(tutor)/profile.tsx:49",
+        "testID": "save-success",
+        "priority": "LOW"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_tutor_flow.py",
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/tutor_flow.xml",
+    "/app/test_reports/pytest/regression.xml"
+  ],
+  "action_items": [
+    "(Low) Increase save-success TTL from 2000ms to 3500-4000ms in /app/frontend/app/(tutor)/profile.tsx:49 to reduce automation flakiness",
+    "(Nice-to-have) Add testID to city TextInput on sign-up screen and testIDs to sign-up/sign-in submit buttons for cleaner automation",
+    "Prior iteration_1 issues still open: FastAPI 422 detail array renders as '[object Object]' in api.ts (line 15-22); filters bottom sheet Apply button off-viewport at 390x844; deprecated shadow* style props on (tabs)/index.tsx:185 and (tabs)/bookings.tsx:122"
+  ],
+  "critical_code_review_comments": [
+    "server.py update_booking_status allows the student who created the booking to also set status=completed — spec says only tutor should mark completed. Currently 'booking.get(user_id) OR tutor_user_id' matches — consider restricting completed to tutor-only if that matters for business rules",
+    "server.py tutor_apply promotes role='tutor' and sets tutor_id but does NOT check if body.fee_per_hour is positive or if categories/subjects non-empty; frontend enforces these but backend should validate defensively",
+    "server.py tutor_earnings sums b.get('fee', 0) — since all demo bookings have fee=0, earnings_total will always be 0 until paid bookings are introduced (matches MOCKED payment gateway note)",
+    "frontend TutorApply toggles online-mode with a single Pressable; default is Set(['online']) — tapping apply-mode-online will REMOVE it. Users pressing it once will get 'Pick at least one mode' error. Consider showing default as already-active visually and making it clearer"
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py (relaxed tutors count assertion from ==12 to >=12)",
+    "/app/backend/tests/test_tutor_flow.py (new)"
+  ],
+  "success_rate": {"backend": "100% (14/14 new + 19/19 regression)", "frontend": "~95% (all critical tutor flows validated; only save-success toast race-timing was flaky)"},
+  "seed_data_creation": "Created disposable users prefixed TEST_*@gmail.com and tutortest{ts}@gmail.com via sign-up. One promoted-to-tutor user + one student + one 'outsider' created per test module. Tutor listings created have prefix t-test-... — safe to leave; no destructive cleanup performed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Sign-up form has 4 inputs in order: name, email, password, city. Use inputs.nth(0..3). The 'Create account' link swaps the form and clears fields — fill AFTER swapping. Sign-out lands on /onboarding (not /(auth)/onboarding). Backend endpoint /api/tutor/apply sets user.role='tutor' + user.tutor_id; auth ctx refresh() is called before router.replace('/(tutor)') so role-based routing works. Default mode pill 'online' is pre-selected — do NOT click apply-mode-online on happy path (that de-selects it). save-success text auto-dismisses after 2s.",
+  "rca_of_issue": "None — no blocking issues found in iteration 2. Save-success flakiness RCA: /app/frontend/app/(tutor)/profile.tsx line 49 uses setTimeout(() => setSaved(false), 2000); combined with fetch+patch latency (~200-800ms), the visible window for 'Saved ✓' can be as short as 1.2s which is below reliable automation polling. Mitigation: extend TTL to 4000ms or persist until user re-edits."
+}

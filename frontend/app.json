@@ -10,7 +10,10 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.vidyalinkpreview.k2kch8"
+      "bundleIdentifier": "com.emergent.vidyalinkpreview.k2kch8",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Upload your tutor profile photo"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +21,8 @@
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.emergent.vidyalinkpreview.k2kch8"
+      "package": "com.emergent.vidyalinkpreview.k2kch8",
+      "permissions": ["READ_MEDIA_IMAGES"]
     },
     "web": {
       "bundler": "metro",
@@ -36,7 +40,13 @@
           "backgroundColor": "#000000"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Upload your tutor profile photo"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

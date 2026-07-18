@@ -103,6 +103,41 @@ class BookingCreate(BaseModel):
     note: Optional[str] = ""
 
 
+class TutorApply(BaseModel):
+    bio: str
+    qualifications: List[str] = Field(default_factory=list)
+    experience_years: int = 0
+    subjects: List[str] = Field(default_factory=list)
+    categories: List[str] = Field(default_factory=list)
+    languages: List[str] = Field(default_factory=list)
+    city: str
+    locality: str = ""
+    fee_per_hour: int
+    modes: List[str] = Field(default_factory=lambda: ["online"])
+    gender: Optional[str] = None
+    avatar_url: Optional[str] = None
+    cover_url: Optional[str] = None
+
+
+class TutorUpdate(BaseModel):
+    bio: Optional[str] = None
+    qualifications: Optional[List[str]] = None
+    experience_years: Optional[int] = None
+    subjects: Optional[List[str]] = None
+    categories: Optional[List[str]] = None
+    languages: Optional[List[str]] = None
+    city: Optional[str] = None
+    locality: Optional[str] = None
+    fee_per_hour: Optional[int] = None
+    modes: Optional[List[str]] = None
+    avatar_url: Optional[str] = None
+    cover_url: Optional[str] = None
+
+
+class BookingStatusUpdate(BaseModel):
+    status: str  # completed | cancelled | confirmed
+
+
 class WishlistToggle(BaseModel):
     tutor_id: str
 
@@ -208,6 +243,110 @@ async def get_tutor(tutor_id: str):
     return tutor
 
 
+# ---------- Tutor self-service ----------
+def _slugify_name(name: str) -> str:
+    base = "".join(c.lower() if c.isalnum() else "-" for c in name).strip("-")
+    while "--" in base:
+        base = base.replace("--", "-")
+    return base or "tutor"
+
+
+@api.post("/tutor/apply")
+async def tutor_apply(body: TutorApply, current=Depends(get_current_user)):
+    existing = await db.tutors.find_one({"owner_user_id": current["id"]}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="You already have a tutor listing")
+    tutor_id = f"t-{_slugify_name(current['name'])}-{uuid.uuid4().hex[:6]}"
+    doc = {
+        "id": tutor_id,
+        "owner_user_id": current["id"],
+        "name": current["name"],
+        "gender": body.gender,
+        "avatar_url": body.avatar_url,
+        "cover_url": body.cover_url or "https://images.unsplash.com/photo-1557683316-973673baf926?w=1200",
+        "bio": body.bio,
+        "qualifications": body.qualifications,
+        "experience_years": body.experience_years,
+        "subjects": body.subjects,
+        "categories": body.categories,
+        "languages": body.languages or ["English"],
+        "city": body.city,
+        "locality": body.locality,
+        "fee_per_hour": body.fee_per_hour,
+        "modes": body.modes or ["online"],
+        "rating": 0,
+        "reviews_count": 0,
+        "featured": False,
+        "verified": False,
+        "gallery": [],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.tutors.insert_one(doc)
+    await db.users.update_one({"id": current["id"]}, {"$set": {"role": "tutor", "tutor_id": tutor_id}})
+    safe = {k: v for k, v in doc.items() if k != "_id"}
+    return safe
+
+
+@api.get("/tutor/me")
+async def tutor_me(current=Depends(get_current_user)):
+    tutor = await db.tutors.find_one({"owner_user_id": current["id"]}, {"_id": 0})
+    if not tutor:
+        raise HTTPException(status_code=404, detail="No tutor listing found")
+    return tutor
+
+
+@api.patch("/tutor/me")
+async def tutor_update(body: TutorUpdate, current=Depends(get_current_user)):
+    updates = {k: v for k, v in body.model_dump().items() if v is not None}
+    if not updates:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    res = await db.tutors.update_one({"owner_user_id": current["id"]}, {"$set": updates})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="No tutor listing found")
+    tutor = await db.tutors.find_one({"owner_user_id": current["id"]}, {"_id": 0})
+    return tutor
+
+
+@api.get("/tutor/bookings")
+async def tutor_bookings(current=Depends(get_current_user)):
+    docs = await db.bookings.find({"tutor_user_id": current["id"]}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return docs
+
+
+@api.patch("/bookings/{booking_id}/status")
+async def update_booking_status(booking_id: str, body: BookingStatusUpdate, current=Depends(get_current_user)):
+    if body.status not in ("confirmed", "completed", "cancelled"):
+        raise HTTPException(status_code=400, detail="Invalid status")
+    booking = await db.bookings.find_one({"id": booking_id}, {"_id": 0})
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    # only owner (student) or the tutor can update
+    if booking.get("user_id") != current["id"] and booking.get("tutor_user_id") != current["id"]:
+        raise HTTPException(status_code=403, detail="Not allowed")
+    await db.bookings.update_one({"id": booking_id}, {"$set": {"status": body.status}})
+    updated = await db.bookings.find_one({"id": booking_id}, {"_id": 0})
+    return updated
+
+
+@api.get("/tutor/earnings")
+async def tutor_earnings(current=Depends(get_current_user)):
+    bookings = await db.bookings.find({"tutor_user_id": current["id"]}, {"_id": 0}).to_list(1000)
+    total = len(bookings)
+    completed = [b for b in bookings if b["status"] == "completed"]
+    upcoming = [b for b in bookings if b["status"] == "confirmed"]
+    # Mock earnings from completed bookings (demo = 0, else fee)
+    earnings = sum(b.get("fee", 0) for b in completed)
+    tutor = await db.tutors.find_one({"owner_user_id": current["id"]}, {"_id": 0})
+    return {
+        "total_bookings": total,
+        "completed_bookings": len(completed),
+        "upcoming_bookings": len(upcoming),
+        "earnings_total": earnings,
+        "rating": tutor.get("rating", 0) if tutor else 0,
+        "reviews_count": tutor.get("reviews_count", 0) if tutor else 0,
+    }
+
+
 # ---------- Bookings ----------
 @api.post("/bookings")
 async def create_booking(body: BookingCreate, current=Depends(get_current_user)):
@@ -218,8 +357,10 @@ async def create_booking(body: BookingCreate, current=Depends(get_current_user))
         "id": str(uuid.uuid4()),
         "user_id": current["id"],
         "tutor_id": body.tutor_id,
+        "tutor_user_id": tutor.get("owner_user_id"),
         "tutor_name": tutor["name"],
         "tutor_avatar": tutor.get("avatar_url"),
+        "fee_per_hour": tutor.get("fee_per_hour", 0),
         "mode": body.mode,
         "date": body.date,
         "slot": body.slot,

@@ -23,7 +23,7 @@ export default function SignUp() {
     setBusy(true);
     try {
       await signUp(email.trim(), password, name.trim(), city);
-      router.replace('/(tabs)');
+      router.replace('/');
     } catch (e: any) {
       setErr(e.message || 'Sign up failed');
     } finally {
