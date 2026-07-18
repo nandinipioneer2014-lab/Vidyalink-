@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     backgroundColor: c.surface, borderRadius: radius.lg,
     paddingHorizontal: spacing.md, paddingVertical: 4,
-    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4,
+    boxShadow: '0px 6px 12px rgba(0,0,0,0.12)', elevation: 4,
   },
   searchInput: { flex: 1, paddingVertical: 14, fontSize: 15, fontFamily: font.body, color: c.onSurface },
 

@@ -24,6 +24,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Home',
+          tabBarButtonTestID: 'tab-home',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color} />
           ),
@@ -33,6 +34,7 @@ export default function TabsLayout() {
         name="search"
         options={{
           title: 'Search',
+          tabBarButtonTestID: 'tab-search',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'search' : 'search-outline'} size={22} color={color} />
           ),
@@ -42,6 +44,7 @@ export default function TabsLayout() {
         name="bookings"
         options={{
           title: 'Bookings',
+          tabBarButtonTestID: 'tab-bookings',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={22} color={color} />
           ),
@@ -51,6 +54,7 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: 'Profile',
+          tabBarButtonTestID: 'tab-profile',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} />
           ),

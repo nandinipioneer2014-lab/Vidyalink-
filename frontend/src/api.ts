@@ -16,7 +16,13 @@ async function request<T = any>(path: string, opts: RequestInit = {}, auth = fal
     let msg = `HTTP ${res.status}`;
     try {
       const j = await res.json();
-      msg = j.detail || j.message || msg;
+      if (Array.isArray(j.detail)) {
+        msg = j.detail[0]?.msg || msg;
+      } else if (typeof j.detail === 'string') {
+        msg = j.detail;
+      } else if (typeof j.message === 'string') {
+        msg = j.message;
+      }
     } catch {}
     throw new Error(msg);
   }

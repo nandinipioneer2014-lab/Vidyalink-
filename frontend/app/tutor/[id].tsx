@@ -170,9 +170,10 @@ export default function TutorProfile() {
 
       {/* Booking Modal */}
       <Modal visible={bookingOpen} transparent animationType="slide" onRequestClose={closeBookingModal}>
-        <Pressable style={styles.modalBackdrop} onPress={closeBookingModal} />
-        <View style={styles.modalSheet} testID="booking-sheet">
-          <View style={styles.modalHandle} />
+        <View style={styles.modalRoot}>
+          <Pressable style={styles.modalBackdrop} onPress={closeBookingModal} />
+          <View style={styles.modalSheet} testID="booking-sheet">
+            <View style={styles.modalHandle} />
 
           {confirmed ? (
             <View style={{ alignItems: 'center', padding: spacing.md, gap: spacing.md }}>
@@ -238,6 +239,7 @@ export default function TutorProfile() {
               </Pressable>
             </>
           )}
+          </View>
         </View>
       </Modal>
     </View>
@@ -321,7 +323,8 @@ const styles = StyleSheet.create({
   bookBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.brand, paddingHorizontal: spacing.xl, paddingVertical: 14, borderRadius: radius.pill },
   bookBtnText: { color: c.onBrandPrimary, fontFamily: font.bodyBold, fontSize: 15 },
 
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
+  modalRoot: { flex: 1, justifyContent: 'flex-end' },
+  modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)' },
   modalSheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: spacing.xl, paddingBottom: 32, maxHeight: '85%' },
   modalHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: c.border, marginBottom: spacing.md },
   modalTitle: { fontFamily: font.display, fontSize: 22, color: c.onSurface },

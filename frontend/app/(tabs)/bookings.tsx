@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   h1: { fontFamily: font.display, fontSize: 26, color: c.onSurface },
   segment: { flexDirection: 'row', backgroundColor: c.surfaceSecondary, borderRadius: radius.pill, padding: 4 },
   segItem: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: radius.pill },
-  segActive: { backgroundColor: c.surface, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  segActive: { backgroundColor: c.surface, boxShadow: '0px 2px 6px rgba(0,0,0,0.06)', elevation: 2 },
   segText: { fontFamily: font.bodyMedium, color: c.muted, fontSize: 13 },
   segTextActive: { color: c.brand },
 

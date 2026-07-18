@@ -40,7 +40,7 @@ export default function SignUp() {
           </Pressable>
 
           <Text style={styles.h1}>Create account</Text>
-          <Text style={styles.sub}>Join Vidyalink and unlock India's best tutors.</Text>
+          <Text style={styles.sub}>Join Vidyalink and unlock India&apos;s best tutors.</Text>
 
           <View style={styles.field}>
             <Text style={styles.label}>Full name</Text>

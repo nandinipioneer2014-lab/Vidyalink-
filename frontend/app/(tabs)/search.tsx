@@ -167,15 +167,16 @@ export default function Search() {
 
       {/* Filters Modal */}
       <Modal visible={filtersOpen} animationType="slide" transparent onRequestClose={() => setFiltersOpen(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setFiltersOpen(false)} />
-        <View style={styles.modalSheet} testID="filters-sheet">
-          <View style={styles.modalHandle} />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md }}>
-            <Text style={styles.modalTitle}>Filters</Text>
-            <Pressable onPress={clearFilters} testID="filters-clear"><Text style={styles.clearLink}>Clear all</Text></Pressable>
-          </View>
+        <View style={styles.modalRoot}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setFiltersOpen(false)} />
+          <View style={styles.modalSheet} testID="filters-sheet">
+            <View style={styles.modalHandle} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md }}>
+              <Text style={styles.modalTitle}>Filters</Text>
+              <Pressable onPress={clearFilters} testID="filters-clear"><Text style={styles.clearLink}>Clear all</Text></Pressable>
+            </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: spacing.xl }}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: spacing.md }} style={{ flex: 1 }}>
             <FilterGroup label="City">
               <View style={styles.wrap}>
                 {cities.map(ct => (
@@ -241,13 +242,14 @@ export default function Search() {
             </FilterGroup>
           </ScrollView>
 
-          <Pressable
-            testID="filters-apply"
-            style={styles.applyBtn}
-            onPress={() => setFiltersOpen(false)}
-          >
-            <Text style={styles.applyText}>Show {tutors.length} results</Text>
-          </Pressable>
+            <Pressable
+              testID="filters-apply"
+              style={styles.applyBtn}
+              onPress={() => setFiltersOpen(false)}
+            >
+              <Text style={styles.applyText}>Show {tutors.length} results</Text>
+            </Pressable>
+          </View>
         </View>
       </Modal>
     </SafeAreaView>
@@ -284,8 +286,9 @@ const styles = StyleSheet.create({
   clearBtn: { marginTop: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: c.brandSecondary },
   clearBtnText: { color: c.onBrandSecondary, fontFamily: font.bodyBold },
 
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
-  modalSheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: spacing.xl, paddingBottom: 32, maxHeight: '85%' },
+  modalRoot: { flex: 1, justifyContent: 'flex-end' },
+  modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)' },
+  modalSheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: spacing.xl, paddingBottom: 32, maxHeight: '85%', flexShrink: 1 },
   modalHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: c.border, marginBottom: spacing.md },
   modalTitle: { fontFamily: font.display, fontSize: 22, color: c.onSurface },
   clearLink: { color: c.brand, fontFamily: font.bodyMedium },
