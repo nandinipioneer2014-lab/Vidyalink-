@@ -46,7 +46,7 @@ export default function TutorProfileEditor() {
       });
       setTutor(t);
       setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
+      setTimeout(() => setSaved(false), 4000);
     } catch {} finally { setSaving(false); }
   };
 

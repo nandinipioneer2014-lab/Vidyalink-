@@ -320,9 +320,13 @@ async def update_booking_status(booking_id: str, body: BookingStatusUpdate, curr
     booking = await db.bookings.find_one({"id": booking_id}, {"_id": 0})
     if not booking:
         raise HTTPException(status_code=404, detail="Booking not found")
-    # only owner (student) or the tutor can update
-    if booking.get("user_id") != current["id"] and booking.get("tutor_user_id") != current["id"]:
+    is_tutor = booking.get("tutor_user_id") == current["id"]
+    is_student = booking.get("user_id") == current["id"]
+    if not (is_tutor or is_student):
         raise HTTPException(status_code=403, detail="Not allowed")
+    # Only tutors can mark bookings completed; students can only cancel their own.
+    if body.status == "completed" and not is_tutor:
+        raise HTTPException(status_code=403, detail="Only the tutor can mark a booking completed")
     await db.bookings.update_one({"id": booking_id}, {"$set": {"status": body.status}})
     updated = await db.bookings.find_one({"id": booking_id}, {"_id": 0})
     return updated
