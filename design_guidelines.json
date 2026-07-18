@@ -1,0 +1,186 @@
+{
+  "app_name": "Vidyalink",
+  "personality": "2 Material You / Expressive (Minimal & Premium variant)",
+  "personality_one_liner": "A premium, trustworthy, and modern tutor discovery platform combining Material 3 fluid adaptive surfaces with an elevated, clean ceramic blue palette.",
+  "color": {
+    "surface": "#FFFFFF",
+    "onSurface": "#1A1C1E",
+    "surfaceSecondary": "#F2F6FA",
+    "onSurfaceSecondary": "#1A1C1E",
+    "surfaceTertiary": "#E1EAF3",
+    "onSurfaceTertiary": "#003B6B",
+    "surfaceInverse": "#1A1C1E",
+    "onSurfaceInverse": "#F2F6FA",
+    "brand": "#005B9F",
+    "brandPrimary": "#005B9F",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#D6E8F7",
+    "onBrandSecondary": "#003B6B",
+    "brandTertiary": "#E9F2FA",
+    "onBrandTertiary": "#002D54",
+    "success": "#198754",
+    "onSuccess": "#FFFFFF",
+    "warning": "#FFC107",
+    "onWarning": "#423000",
+    "error": "#DC3545",
+    "onError": "#FFFFFF",
+    "info": "#0DCAF0",
+    "onInfo": "#000000",
+    "border": "#E1EAF3",
+    "borderStrong": "#B8D4F0",
+    "divider": "#E1EAF3"
+  },
+  "dark_color": {
+    "surface": "#0D1117",
+    "onSurface": "#E2E8F0",
+    "surfaceSecondary": "#1A222D",
+    "onSurfaceSecondary": "#E2E8F0",
+    "surfaceTertiary": "#243040",
+    "onSurfaceTertiary": "#7CB3E8",
+    "surfaceInverse": "#E2E8F0",
+    "onSurfaceInverse": "#0D1117",
+    "brand": "#4C9EEB",
+    "brandPrimary": "#4C9EEB",
+    "onBrandPrimary": "#002D54",
+    "brandSecondary": "#1F456B",
+    "onBrandSecondary": "#8FC3F5",
+    "brandTertiary": "#163250",
+    "onBrandTertiary": "#B1D8FB",
+    "success": "#28A745",
+    "onSuccess": "#002B0F",
+    "warning": "#FFC107",
+    "onWarning": "#423000",
+    "error": "#E74C3C",
+    "onError": "#4A0000",
+    "info": "#0DCAF0",
+    "onInfo": "#00333D",
+    "border": "#243040",
+    "borderStrong": "#3B506B",
+    "divider": "#243040"
+  },
+  "typography": {
+    "displayFontFamily": "Plus Jakarta Sans",
+    "textFontFamily": "Manrope",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Avoid tight spacing. Let the UI breathe with generous lg padding around core containers. Use gap thoughtfully to group related information.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "bottom_tabs",
+  "icon_set": "Ionicons",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Use glassmorphism for sticky headers over scrolling content.",
+      "Use glassmorphism for the bottom tab bar.",
+      "Use glassmorphism for floating action buttons or the pinned 'Book Demo' CTA container."
+    ],
+    "dont's": [
+      "Never blur list rows, standard cards, or text regions.",
+      "Don't stack glass components on top of each other."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Home",
+      "purpose": "A welcoming dashboard for discovering tutors by category and city, anchoring the user's search experience.",
+      "states": {
+        "loading": "Skeleton UI for hero search, categories, and tutor cards.",
+        "empty": "N/A - Home should always have default or trending data.",
+        "error": "Card showing 'Failed to load feed' with a prominent retry button."
+      },
+      "layout": "Use a scrollable layout with a pinned bottom tab bar. Start with a Hero Search section containing a search input layered over `hero_bg` using `expo-linear-gradient`. Next, a horizontal scrolling 'Categories' row (bento-style cards or circular items). Follow with a 'Featured Tutors' horizontal carousel (cards with 20px radius, image, name, rating). Finally, a 'Trending in your city' vertical list."
+    },
+    {
+      "name": "Search",
+      "purpose": "Deep dive into finding specific tutors with advanced filtering options like subject, city, and fees.",
+      "states": {
+        "loading": "Spinner centered on the screen.",
+        "empty": "Illustration of a magnifying glass or empty state with 'No tutors found matching your criteria'.",
+        "error": "Error message with a retry button."
+      },
+      "layout": "A persistent top search bar with a filter icon opening a BottomSheet (from `@gorhom/bottom-sheet`) for advanced filters (fees, rating, mode). Below, a vertical scrolling list of tutor cards. Each card must show the tutor's photo, name, subjects, experience, hourly rate, and a favorite (wishlist) toggle icon."
+    },
+    {
+      "name": "Bookings",
+      "purpose": "Manage past and upcoming demo classes or paid tuitions.",
+      "states": {
+        "loading": "Skeleton rows of booking cards.",
+        "empty": "Illustration using `empty_learning` image, with text 'No upcoming bookings yet' and CTA to 'Find a Tutor'.",
+        "error": "Error message with a retry button."
+      },
+      "layout": "A Segmented Control at the top switching between 'Upcoming' and 'History'. Below, a vertical list of booking cards (surfaceSecondary) detailing the tutor's name, date, time, and status badge (e.g., Pending, Confirmed)."
+    },
+    {
+      "name": "TutorProfile",
+      "purpose": "A premium, detailed view of a tutor establishing trust and encouraging booking.",
+      "states": {
+        "loading": "Skeleton layout for cover, profile details, and reviews.",
+        "empty": "N/A - profile data should be present if navigated to.",
+        "error": "Failed to load tutor data with retry button."
+      },
+      "layout": "Top portion features a premium cover (brand-tinted gradient or background photo) fading into the solid surface. A large portrait image overlapping the cover and surface. Below are sections for Bio, Qualifications (list/chips), Gallery/Video, and Reviews. Crucially, pin a glass or surface-colored sticky container at the bottom with a 'Book Demo' CTA and chat icon button."
+    }
+  ],
+  "images": {
+    "hero_bg": {
+      "url": "https://images.unsplash.com/photo-1557683316-973673baf926?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODR8MHwxfHNlYXJjaHw0fHxhYnN0cmFjdCUyMGJsdWUlMjBncmFkaWVudCUyMGJhY2tncm91bmQlMjBtaW5pbWFsfGVufDB8fHx8MTc4NDM0OTM4MHww&ixlib=rb-4.1.0&q=85",
+      "dark": "https://images.unsplash.com/photo-1614850523011-8f49ffc73908?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODR8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGJsdWUlMjBncmFkaWVudCUyMGJhY2tncm91bmQlMjBtaW5pbWFsfGVufDB8fHx8MTc4NDM0OTM4MHww&ixlib=rb-4.1.0&q=85",
+      "alt": "Abstract blue gradient background"
+    },
+    "tutor_portrait_1": {
+      "url": "https://images.unsplash.com/photo-1573496527892-904f897eb744?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDR8MHwxfHNlYXJjaHwyfHxwcm9mZXNzaW9uYWwlMjB0dXRvciUyMHBvcnRyYWl0JTJDJTIwdGVhY2hlciUyQyUyMHNtaWxpbmclMkMlMjBjbGVhbiUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzg0MzQ5MzgwfDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Smiling professional female tutor"
+    },
+    "tutor_portrait_2": {
+      "url": "https://images.unsplash.com/photo-1758876204244-930299843f07?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDR8MHwxfHNlYXJjaHw0fHxwcm9mZXNzaW9uYWwlMjB0dXRvciUyMHBvcnRyYWl0JTJDJTIwdGVhY2hlciUyQyUyMHNtaWxpbmclMkMlMjBjbGVhbiUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzg0MzQ5MzgwfDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Smiling professional male tutor"
+    },
+    "empty_learning": {
+      "url": "https://images.unsplash.com/photo-1760009229725-7ef1990e585f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNTl8MHwxfHNlYXJjaHw0fHxlZHVjYXRpb24lMjBsZWFybmluZyUyMGVtcHR5JTIwc3RhdGUlMjBpbGx1c3RyYXRpb258ZW58MHx8fHwxNzg0MzQ5MzgwfDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Floating school supplies abstract illustration for empty state"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Follow the specific Blue & White color palette exactly. Do not fall back to generic Material indigo. Use the 'brand' and 'brandTertiary' tokens to create expressive, tonal Material 3 containers.",
+    "Implement the 'Material You / Expressive' personality but keep it premium and minimal. Adhere strictly to a 20px (`lg`) border radius for main cards.",
+    "Use 'Plus Jakarta Sans' for headings/display and 'Manrope' for body text. Do not use Inter or Roboto under any circumstances.",
+    "On the Home Screen, use the 'hero_bg' image for the top search area with a linear-gradient scrim (top-to-bottom: transparent to surface) to ensure readability of the search bar.",
+    "The TutorProfile screen must have a fixed CTA at the bottom ('Book Demo') using a glass container if content scrolls behind it. This is crucial for conversion.",
+    "Ensure the bottom navigation has a maximum of 4 tabs: Home, Search, Bookings, Profile. The 'Chat' and 'Wishlist' functionality should be accessible within Profile and Bookings screens respectively.",
+    "Implement smooth transitions using react-native-reanimated, particularly for opening the filter BottomSheet in the Search tab.",
+    "Ensure proper safe-area handling. Components must not overlap the status bar or the iOS home indicator."
+  ]
+}
