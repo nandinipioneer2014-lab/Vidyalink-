@@ -3,9 +3,11 @@ from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
+import asyncio
 import logging
 import time
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 from pydantic import BaseModel, EmailStr, Field
 from typing import List, Optional
@@ -18,7 +20,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
+client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=10000)
 db = client[os.environ['DB_NAME']]
 
 JWT_SECRET = os.environ.get('JWT_SECRET', 'vidyalink-dev-secret-change-in-prod-8f3d2b')
@@ -27,11 +29,34 @@ JWT_TTL_SECONDS = 60 * 60 * 24 * 30  # 30 days
 ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'admin@vidyalink.app')
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'Admin@12345')
 
-app = FastAPI(title="Vidyalink API")
-api = APIRouter(prefix="/api")
-
 logger = logging.getLogger("vidyalink")
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s: %(message)s')
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Run seeding as a background task so startup completes fast for k8s
+    # health checks (Atlas latency shouldn't block the server from responding).
+    task = asyncio.create_task(_seed_safe())
+    try:
+        yield
+    finally:
+        task.cancel()
+        try:
+            client.close()
+        except Exception:
+            pass
+
+
+async def _seed_safe():
+    try:
+        await seed_db_impl()
+    except Exception as e:
+        logger.exception(f"Seeding failed (non-fatal): {e}")
+
+
+app = FastAPI(title="Vidyalink API", lifespan=lifespan)
+api = APIRouter(prefix="/api")
 
 
 # ---------- Helpers ----------
